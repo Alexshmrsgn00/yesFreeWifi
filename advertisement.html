@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Captive</title>
+  <style>
+    :root {
+      --clr-accent: #FD731D;
+      --clr-secondary: #4C0A84;
+      --clr-primary: #e4f5ff;
+    }
+
+    * {
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(
+        to bottom,
+        rgba(168, 88, 12, 0.1),
+        rgba(60, 203, 237, 0),
+        rgba(255, 150, 22, 0.3)
+      );
+      font-family: "Roboto", sans-serif;
+      padding: 1rem;
+    }
+
+    main {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 9 / 16;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Prompt Overlay */
+    .prompt-image {
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      top: 0; left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      background-color: rgba(0, 0, 0, .6);
+    }
+
+    .prompt-image .btn {
+      background: transparent;
+      border: none;
+      animation: pulse 1.4s infinite;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .prompt-image .btn img {
+      width: 80px;
+      height: auto;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 #ff7300; }
+      50% { transform: scale(1.1); box-shadow: 0 0 0 30px transparent; }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+    }
+
+    #skip-btn.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .ad-label {
+      position: absolute;
+      top: 50px;
+      right: -10px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      font-size: 30px;
+      padding: 4px 20px;
+      border-radius: 12px;
+      letter-spacing: 0.5px;
+      animation: pulse 1.4s infinite;
+    }
+
+    /* side buttons */
+    .side-buttons {
+      position: absolute;
+      right: 16px;
+      bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 25px;
+      z-index: 10;
+    }
+
+    .side-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: white;
+      font-size: 14px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .side-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .side-btn img {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.4);
+      padding: 8px;
+      margin-bottom: 5px;
+    }
+
+    /* Comment Modal */
+    .comment-modal {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      background: rgba(255,255,255,0.97);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+      display: none;
+      flex-direction: column;
+      z-index: 20;
+      animation: slideUp 0.3s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .comment-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      font-weight: 600;
+      color: #333;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .comment-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      font-size: 14px;
+      color: #333;
+    }
+
+    .comment-item {
+      margin-bottom: 0.8rem;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 0.5rem;
+    }
+
+    .comment-input {
+      display: flex;
+      padding: 0.8rem;
+      border-top: 1px solid #ddd;
+      background: #fafafa;
+    }
+
+    .comment-input input {
+      flex: 1;
+      padding: 0.6rem;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .comment-input button {
+      margin-left: 0.5rem;
+      background: #ea580c;
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .comment-input button:hover {
+      background: #d14f09;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .side-btn img {
+        width: 54px;
+        height: 54px;
+      }
+
+      .ad-label {
+        font-size: 24px;
+        padding: 6px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Play Prompt -->
+  <div class="prompt-image" id="page1">
+    <button class="btn" onclick="showPage('page2')">
+      <img src="./images/play.svg" alt="Play" />
+    </button>
+  </div>
+
+  <!-- Video Ad -->
+  <main>
+    <div id="captivebtn" class="ads-type-wrapper">
+      <video class="page" id="page2" loop muted>
+        <source src="./images/lazada.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+
+      <button id="skip-btn" class="disabled" onclick="document.frm?.submit()" disabled>
+        <div class="ad-label" id="adLabel">Ad · 0:15</div>
+      </button>
+
+      <!-- Side Buttons -->
+      <div class="side-buttons">
+        <div class="side-btn" onclick="toggleLike(this)">
+          <img src="/images/heart.png" alt="Like" />
+          <span id="likeCount">123</span>
+        </div>
+        <div class="side-btn" onclick="toggleComment()">
+          <img src="/images/comment.png" alt="Comment" />
+          <span id="commentCount">12</span>
+        </div>
+        <div class="side-btn">
+          <a href="/open.html"><img src="/images/openlink.png" alt="Share" /></a>
+        </div>
+      </div>
+
+      <!-- comment moda; -->
+      <div class="comment-modal" id="commentModal">
+        <div class="comment-header">
+          <span>Comments</span>
+          <button onclick="toggleComment()" style="background:none;border:none;font-size:20px;cursor:pointer;">✖</button>
+        </div>
+        <div class="comment-list" id="commentList">
+        </div>
+        <div class="comment-input">
+          <input type="text" id="commentText" placeholder="Add a comment..." />
+          <button onclick="addComment()">Send</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let timerStarted = false;
+    let countdown = 15;
+    let timerInterval;
+
+    function showPage(pageId) {
+      document.getElementById("page1").style.display = "none";
+      const video = document.getElementById("page2");
+      video.style.display = "block";
+      video.play();
+
+      if (!timerStarted) {
+        startFloatingTimer();
+        timerStarted = true;
+      }
+    }
+
+    function startFloatingTimer() {
+      const skipBtn = document.getElementById('skip-btn');
+      const adLabel = document.getElementById('adLabel');
+
+      skipBtn.style.display = "flex";
+      skipBtn.classList.add("disabled");
+      skipBtn.disabled = true;
+
+      timerInterval = setInterval(() => {
+        countdown--;
+
+        if (countdown > 0) {
+          adLabel.textContent = "Ad · 0:" + (countdown < 10 ? "0" + countdown : countdown);
+        } else {
+          clearInterval(timerInterval);
+          adLabel.textContent = ">> Connect Now";
+          skipBtn.classList.remove("disabled");
+          skipBtn.disabled = false;
+
+          skipBtn.onclick = () => {
+            window.location.href = "/open.html";
+          };
+        }
+      }, 1000);
+    }
+
+    function toggleLike(el) {
+      const img = el.querySelector("img");
+      const count = el.querySelector("span");
+      const liked = el.classList.toggle("liked");
+
+      img.style.filter = liked
+        ? "invert(32%) sepia(86%) saturate(7440%) hue-rotate(353deg) brightness(101%) contrast(106%)"
+        : "none";
+      count.textContent = liked
+        ? parseInt(count.textContent) + 1
+        : parseInt(count.textContent) - 1;
+    }
+
+    // Comment Modal
+    function toggleComment() {
+      const modal = document.getElementById("commentModal");
+      modal.style.display = modal.style.display === "flex" ? "none" : "flex";
+    }
+
+    function addComment() {
+      const input = document.getElementById("commentText");
+      const list = document.getElementById("commentList");
+      const count = document.getElementById("commentCount");
+
+      if (input.value.trim() === "") return;
+
+      const newComment = document.createElement("div");
+      newComment.classList.add("comment-item");
+      newComment.textContent = input.value;
+      list.appendChild(newComment);
+
+      input.value = "";
+      count.textContent = parseInt(count.textContent) + 1;
+      list.scrollTop = list.scrollHeight;
+    }
+
+</script>
+
+</body>
+</html>
